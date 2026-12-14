@@ -16,6 +16,12 @@ The [Blender generator](scripts/generate_speaki.py) includes rebuild instruction
 
 ## Disclaimer
 
-This is an unofficial, non-commercial fan project. Speaki is a character from *Trickcal: Chibi Go* and is the property of its respective owners, including the game's developer and publisher. I do not own the character, its design, or any related trademarks or copyrights, and I am not affiliated with or endorsed by them.
+This is an unofficial, non-commercial fan project. It is not affiliated with, authorized by, sponsored by, or endorsed by [Epid Games](https://epidgames.com/) or any of its partners.
 
-This 3D model was made by hand as a fan tribute and for learning purposes only. It is not for sale and may not be used commercially. All rights to the original character remain with their owners. If you are a rights holder and would like this removed, please open an issue and it will be taken down.
+Speaki is a character from *Trickcal: Chibi Go*, created and owned by Epid Games. The character, its name, its design, and all related trademarks, copyrights and other intellectual property belong to Epid Games and their respective rights holders. I claim no ownership of them. The 3D model in this repository is a fan-made interpretation of that character, made for personal, educational and portfolio purposes only.
+
+- This repository contains no game assets, code, or data extracted from the game.
+- The model, viewer and other files here must not be sold or used commercially, and must not be used to imply any association with Epid Games.
+- Any rights I hold are limited to my own original work in this repository (such as the scripts and viewer code), and do not extend to the character.
+
+If you are a rights holder and want this project changed or removed, please open an issue or contact me, and I will act on it promptly.
