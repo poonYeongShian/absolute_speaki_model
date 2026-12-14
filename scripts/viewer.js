@@ -94,15 +94,17 @@ function studio(scene) {
   scene.environment = sky; scene.environmentIntensity = .48;
   // The Blender scene's seamless cyclorama. The camera often sits outside it, so it is single
   // sided: the near wall is culled and only the far, lit wall shows behind the figure.
-  const profile = [new THREE.Vector2(.0001, 0)];
-  for (let i = 1; i <= 12; i++) profile.push(new THREE.Vector2(1100 * S * i / 12, 0));
+  // Its floor is a wide disc, so level cameras far outside the studio still see floor below the horizon.
+  const profile = [new THREE.Vector2(1100 * S, 0)];
   for (let i = 1; i <= 24; i++) { const t = PI / 2 * i / 24; profile.push(new THREE.Vector2((1100 + 770 * Math.sin(t)) * S, 770 * (1 - Math.cos(t)) * S)); }
   profile.push(new THREE.Vector2(1870 * S, 1600 * S), new THREE.Vector2(1870 * S, 3400 * S));
   const paint = new THREE.MeshStandardMaterial({ color: studioPaint.lilac, roughness: .72, metalness: 0, side: THREE.BackSide });
   const cyclorama = new THREE.Mesh(new THREE.LatheGeometry(profile, 128), paint);
   cyclorama.position.y = -.00004; cyclorama.receiveShadow = true; cyclorama.name = "Cyclorama";
-  scene.add(cyclorama);
-  return { lights, spot, paint };
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(14, 160).rotateX(-PI / 2), paint.clone());
+  floor.material.side = THREE.FrontSide; floor.position.y = -.00004; floor.receiveShadow = true; floor.name = "Floor";
+  scene.add(cyclorama, floor);
+  return { lights, spot, paint: { color: { set: c => { paint.color.set(c); floor.material.color.set(c); } }, set visible(v) { cyclorama.visible = floor.visible = v; } } };
 }
 
 async function start() {

@@ -1,8 +1,8 @@
 # Speaki
 
-![Speaki 3D viewer demo: drag to rotate, scroll to zoom, switch angle presets](docs/demo.gif)
+![Speaki 3D viewer demo: the path tracer refines the studio light, then the figure is rotated, viewed from the front, side and back, shown on peach and night backdrops, zoomed and auto-rotated](docs/demo.gif)
 
-*Speaki in the offline viewer: rotate, zoom and switch presets.*
+*Speaki in the offline viewer: real light refines whenever the camera rests. Waits are sped up.*
 
 Double-click [index.html](index.html) to view the 100 mm figure offline. The model and viewer are embedded in the HTML, so you can share that file on its own.
 
