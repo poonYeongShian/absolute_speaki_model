@@ -1,0 +1,14 @@
+{
+  "name": "speaki-viewer",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "pack": "node scripts/pack_viewer.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "three": "0.187.0",
+    "three-gpu-pathtracer": "0.0.31",
+    "three-mesh-bvh": "0.10.1"
+  }
+}

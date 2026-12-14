@@ -4,7 +4,9 @@
 
 *Speaki in the offline viewer: rotate, zoom and switch presets.*
 
-Double-click [index.html](index.html) to view the 100 mm figure offline in a browser with WebGL 2. The model is embedded in the HTML, so you can share that file on its own.
+Double-click [index.html](index.html) to view the 100 mm figure offline. The model and viewer are embedded in the HTML, so you can share that file on its own.
+
+The viewer lights the figure in the same studio as the Blender renders. While you move the camera it draws physically based materials with soft shadows. When the camera rests, a path tracer refines the image with real bounce light and soft shadows; the label above the toolbar shows its progress. Path tracing needs a browser with WebGPU, such as a recent Chrome, Edge or Safari, and takes longer on integrated graphics. Other browsers, or `index.html?raster`, show only the live view.
 
 Drag to rotate, scroll or pinch to zoom, and Shift-drag to pan. Choose a preset for a fixed angle or press **R** to reset.
 
@@ -12,7 +14,7 @@ Drag to rotate, scroll or pinch to zoom, and Shift-drag to pan. Choose a preset 
 - [Portrait](previews/speaki-portrait.png) and [four views](previews/speaki-views.png)
 - [Blueprint](references/speaki-blueprint.jpeg)
 
-The [Blender generator](scripts/generate_speaki.py) includes rebuild instructions. After regenerating the GLB, run `node scripts/pack_viewer.mjs` from this folder to refresh the viewer.
+The [Blender generator](scripts/generate_speaki.py) includes rebuild instructions. The viewer source is [scripts/viewer.js](scripts/viewer.js). After regenerating the GLB or editing the viewer, run `npm install` once, then `node scripts/pack_viewer.mjs` from this folder to refresh `index.html`.
 
 ## Disclaimer
 
