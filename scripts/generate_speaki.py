@@ -1,4 +1,4 @@
-﻿"""Build Speaki as an editable static figure with Blender 4.5 or its bpy module.
+"""Build Speaki as an editable static figure with Blender 4.5 or its bpy module.
 
 Run in a fresh Blender process. The generator clears the current scene and
 replaces the selected files in models/ and previews/. Run from the project root.
@@ -259,47 +259,63 @@ def pink(x,z):
 paint('Strawberry smile',tongue,(-5,264),'mouth',1.67,.24,42,pink)
 
 
-# The veil is one continuous surface. Its edge is a rising curve on the crown.
+# >>> REGION veil (veil, hem, wimple, trim)
+# Keep the crown snug through the temples. Only the lower hem flares.
 crown=[(sqrt(590-z),w,cy,fr,bk) for z,w,cy,fr,bk in [
  (590,0,6,6,6),(586,49,7,-43,54),(575,91,10,-86,100),
  (555,133,16,-128,144),(530,163,22,-156,174),(498,187,26,-178,202),
- (460,206,33,-192,225),(400,222,42,-199,247),(330,236,60,-205,263),
- (285,245,77,-206,277),(245,255,101,-205,293),(218,262,120,-195,305),(200,264,132,-188,312),(178,265,144,-178,318)]]
-edge_z=[(-13,553.5),(0,555),(13,553.5),(29,549),(44,540),(58,524),(67,505),(72,480),(76,443),(81,391),(86,349),(94,303),(103,268),(115,241),(130,221),(150,208),(168,203),(180,202),(192,203)]
+ (460,210,33,-192,225),(400,228,42,-199,249),(330,245,59,-205,274),
+ (285,252,64,-205,284),(245,262,69,-205,294),(218,269,72,-203,302),
+ (190,277,75,-200,311)]]
+edge_z=[(-13,553.5),(0,555),(13,553.5),(29,549),(44,540),(58,524),(67,505),(72,480),
+        (76,443),(81,395),(86,343),(92,299),(99,270),(107,255),(116,248),
+        (130,241),(150,235),(168,232),(180,231),(192,232)]
 def rim_q(t):return sqrt(590-lookup(edge_z,abs(degrees((t+pi)%(2*pi)-pi)))[0])
 def cap(t,q,co=None):
     w,cy,fr,bk=co or lookup(crown,q)
     a=cos(t)
     y=cy+mix(cy-bk,fr-cy,smooth(.5+a*3))*a
-    return V((w*sin(t)*(1+.078*smooth((q*q-190)/147)),y,590-q*q))
+    # Draw the drape forward below the band, preserving its exact tangents.
+    y-=11*smooth((q*q-142)/140)
+    # Broad, shallow folds open towards the free edge.
+    fold=(1.1*cos(6*t)-.7*cos(9*t))*smooth((q*q-139)/250)
+    return V(((w+fold)*sin(t),y-fold*a,590-q*q))
 def base(t,q):
     p=cap(t,q)
     dx=(cap(t+.001,q)-cap(t-.001,q))*500
     dy=(cap(t,q+.005)-cap(t,q-.005))*100
     return p,dx,dy,norm(dy.cross(dx))
-def veil():
-    rows=[]
-    n=216
-    for i in range(77):
-        row=[]
-        for j in range(n):
-            t=2*pi*j/n;q=rim_q(t)*(.004+.996*i/76)
-            row.append(cap(t,q))
-        rows.append(row)
-    f=[]
-    for i in range(76):
-        for j in range(n):
-            a=i*n+j;b=i*n+(j+1)%n
-            f.append((a,a+n,b+n,b))
-    f.append(tuple(range(n)))
-    ob=obj_mesh(HOOD,'Veil | continuous drape',[p for row in rows for p in row],f,'hood',False)
-    thick(ob,11,3.4)
-veil()
 def along(t):
     q=rim_q(t)
     P,dx,dy,N=base(t,q)
     T=norm(dx+dy*((rim_q(t+.0005)-rim_q(t-.0005))*1000))
     return P,T,N,N.cross(T)
+def veil():
+    # Roll the outer surface into the lining along the actual curved hem.
+    # Denser columns through the steep turn from wimple to hanging cloth.
+    angles=[0,30,52,65,72,76,80,85,92,102,115,130,146,163,180]
+    ts=[radians(mix(a,b,i/8)) for a,b in zip(angles,angles[1:]) for i in range(8)]
+    ts+=[pi]+[-t for t in reversed(ts[1:])]
+    rows=[]
+    for t in ts:
+        q=rim_q(t)
+        P,_,N,W=along(t)
+        k=smooth((q*q-100)/117)
+        bead=2.8*smooth((q*q-139)/65)
+        outer=[];inner=[]
+        # Concentrate rings at the roll. The hidden lining needs only half.
+        for i in range(52):
+            u=i/52
+            r=.006+.994*u*(1.8-.8*u)
+            p,_,_,n=base(t,q*r)
+            outer.append(p+n*bead*smooth(1-(p-P).dot(W)/12))
+            if i%2==0:inner.append(p-n*(10+8*k*r**4))
+        radius=4+4*k
+        roll=[(radius*sin(a),radius*(1-cos(a))) for a in [pi*i/8 for i in range(5)]]
+        lip=[P-v*W+(bead-b)*N for v,b in roll]+[P-v*W+(b-10-8*k)*N for v,b in roll[::-1]]
+        rows.append(outer+lip+inner[::-1])
+    grid(HOOD,'Veil | continuous drape',list(zip(*rows)),'hood')
+veil()
 # Signed distance along the hem. All stitches and scallops are spaced by length.
 dist=[(0,0.)]
 for i in range(1,721):
@@ -333,10 +349,10 @@ def wimple():
         rows.append([bandpos((2*j/112-1)*(cut+6),v,d) for j in range(113)])
     grid(HOOD,'Wimple | porcelain band',list(zip(*rows)),'lace')
 wimple()
-def cross(c,name,pos,key,w=21,h=23,b=5.7):
+def cross(c,name,pos,key,w=21,h=23,b=5.7,k=3):
     # Shared vertices at the corners of the arms
     xx=[-w/2,-b/2,b/2,w/2];zz=[-h/2,-b/2,b/2,h/2]
-    xy=[];f=[];ids={};k=3
+    xy=[];f=[];ids={}
     for a,r in [(0,1),(1,0),(1,1),(1,2),(2,1)]:
         for i in range(k):
             for j in range(k):
@@ -350,142 +366,231 @@ def cross(c,name,pos,key,w=21,h=23,b=5.7):
                 f.append(face)
     ob=obj_mesh(c,name,xy,f,key,False)
     thick(ob,1.15,.34)
-cross(HOOD,'Wimple | gold cross',lambda x,z:bandpos(x,17.3-z,1.65),'gold',29,21,8.7)
-a0=edge_u(76)
+cross(HOOD,'Wimple | gold cross',lambda x,z:bandpos(x,17.3-z,1.38),'gold',29,21,8.7)
+a0=edge_u(73)
 span=half-a0
 def trim():
-    n=310
+    n=268
     rows=[]
-    for j in range(4):
+    for j in range(3):
         row=[]
         for i in range(n+1):
             u=a0+2*span*i/n
-            taper=.025+.975*smooth(min(i,n-i)/30)
-            row.append(oncap(u,30+7.4*(j/3-.5)*taper,1.06))
+            taper=.24+.76*smooth(min(i,n-i)/20)
+            row.append(oncap(u,14+3*(j-1)*taper,.98))
         rows.append(row)
-    thick(grid(HOOD,'Veil | gold piping',rows,'gold',False,False),1.8,.42)
+    thick(grid(HOOD,'Veil | gold piping',rows,'gold',False,False),1.6,.28)
     count=10
-    for j in range(1,count*2):
-        u=half+(j-count)*span/count
-        ang=radians(9)*sin((j-count)*.83)
-        cross(HOOD,'Veil | embroidered cross',lambda x,z:oncap(u+x*cos(ang)-z*sin(ang),56+z*cos(ang)+x*sin(ang),1.28),'gold',21,24,5.35)
-    # Rounded piped lace extends under and behind the edge
-    start=cut-1;count=29
+    for j in range(-count,count+1):
+        u=half+j*(half-cut)/count
+        ang=radians(7)*sin(j*.83)
+        cross(HOOD,'Veil | embroidered cross',lambda x,z:oncap(u+x*cos(ang)-z*sin(ang),33+z*cos(ang)+x*sin(ang),.93),'gold',16,18,4.4,k=2)
+    # One continuous row of lobes, tucked in at the join and plump at
+    # each center. The round free edge curls back under the cloth.
+    start=cut-8;count=24
     width=(half-start)*2/count
     rows=[]
-    for j in range(count*12+1):
-        u=start+j*width/12
-        f=(j%12)/6-1
-        d=9+16*sqrt(max(0,1-f*f))
+    for j in range(count*14+1):
+        u=start+j*width/14
+        f=(j%14)/7-1
+        puff=1-f*f
+        d=13+32*sqrt(puff)
         p,t,n,w=along(edge_t(u))
-        rows.append([p-w*v+n*b for v,b in [(-20,-12),(-11,-8),(0,-5),(d*.56,-5.6),(d-2,-8),(d,-12),(d-2,-16),(d*.6,-21),(-4,-23),(-17,-20)]])
+        # Flatten the return where the lace sits on the temple locks.
+        ease=smooth((cut+145-min(u,2*half-u))/130)
+        profile=[(-12,-17),(-5,-12),(4,-12),(.42*d,-13+7*puff),
+                 (.62*d,-13+12*puff),(.82*d,-15+12*puff),(.96*d,-16+8*puff),
+                 (d,-17),(.94*d,-21-5*puff),(.76*d,-23-9*puff),
+                 (.43*d,-24-11*puff),(1,-24-6*puff),(-10,-24)]
+        rows.append([p-w*v+n*mix(b,.56*b+.14*(v-14),ease) for v,b in profile])
     grid(HOOD,'Veil | scalloped underlace',rows,'lace',sub=1)
 trim()
 print('Veil',time.time()-start,half,span,flush=True)
+# <<< REGION veil
 
 
 # Hair shell behind the head, fringe, temples and the long swept back.
 def mane_section(z,rx,fr,cy,bk,a):
     return (rx*sin(a),cy-cos(a)*(cy-fr if cos(a)>0 else bk-cy),z)
 loft(HAIR,'Bob | inner volume',[
- (209,60,55,98,118),(214,138,30,103,185),(224,188,14,107,224),
- (249,219,0,102,248),(285,221,-38,83,243),(336,210,-45,48,240),
+ (209,60,4,38,118),(212,126,-19,21,167),(216,158,-31,18,197),(224,184,-43,24,224),
+ (249,214,-60,39,248),(285,216,-71,45,243),(336,207,-72,35,240),
  (389,204,-89,30,224),(430,194,-146,24,210),
  (458,188,-155,18,203),(485,179,-153,18,187),(512,160,-148,12,165),
  (537,137,-128,12,145),(555,108,-109,10,111),(570,73,-77,7,83),(576,23,-22,4,31)
  ],'hair2',mane_section,84,4)
-def fringe_pos(x,z,w,y,d,slope,a):
-    u=spow(sin(a),.65);v=spow(cos(a),.74)
-    X=x+w*u
-    return (X,y+d*(1-v)+33*smooth((z-501)/46)+.00238*X*X+.000000033*X**4,z+slope*u-1.6*u*u+2.4*(1-v))
-def bang(name,path):
-    x,z,w,y,d,k=path[-1]
-    # short rounded bevel at the flat-cut end of each lock
-    tip=[(x,z-4,w*.97,y+1,d*.93,k*.97),(x,z-6,w*.88,y+5,d*.71,k*.88),
-        (x,z-6.9,w*.67,y+.55*d,d*.36,k*.67),(x,z-7,w*.4,y+.85*d,d*.12,k*.4)]
-    loft(HAIR,name,path+tip,'hair',fringe_pos,40,4)
-bang('Fringe | outer L',[(-79,526,17,-151,17,0),(-115,492,24,-175,24,4),(-143,443,25,-188,27,5),(-155,407,21,-199,29,3),(-157,384,18,-197,25,0)])
-bang('Fringe | left sweep',[(-47,542,23,-149,18,-2),(-73,518,31,-170,22,3),(-99,481,37,-188,25,6),(-108,432,37,-202,28,5),(-114,402,31,-197,27,4),(-119,388,26,-191,23,4)])
-bang('Fringe | part R',[(8,546,21,-138,12,0),(17,519,27,-164,22,2),(19,479,32,-189,24,2),(17,435,29,-195,23,3),(11,403,24,-192,19,3)])
-bang('Fringe | center',[(-37,545,26,-142,16,1),(-47,517,35,-169,21,4),(-49,476,42,-197,23,5),(-50,433,35,-205,25,4),(-52,406,31,-195,23,4),(-53,390,26,-191,21,4)])
-bang('Fringe | outer R',[(64,526,19,-150,15,0),(97,504,22,-170,25,-6),(123,465,23,-181,26,-5),(133,432,20,-191,26,-3),(133,409,17,-190,23,-1)])
-bang('Fringe | right sweep',[(30,545,17,-138,16,0),(52,518,33,-166,25,-6),(67,482,36,-195,25,-3),(82,442,33,-198,26,-2),(91,412,26,-190,22,-1)])
-def side_lock(name,s,sections):
-    def pos(x,y,z,w,d,b,sl,a):
-        u=spow(sin(a),.81);v=spow(cos(a),.76)
-        return (s*(x+w*u),y+smooth((475-z)/115)*(18 if s>0 else 21)-d*v+b*u,z+sl*u)
-    loft(HAIR,name,sections,'hair',pos,40,4)
-for s in (-1,1):
-    side_lock('Temple | outer strand',s,[
-        (137,-39,475,26,34,18,-8),(168,-24,434,29,43,19,-5),
-        (188,-14,365,31,49,23,-2),(199,1,297,29,56,19,0),(200,0,245,28,44,16,3),
-        (193,-18,206,20,33,11,6),(181,-29,180,12,26,10,8),
-        (178,-39,172,6,16,6,4),(177,-45,170,2,4,2,2)])
-    if s<0:
-        sections=[(101,-60,495,22,31,23,-7),(142,-72,461,29,39,20,-6),
-        (161,-79,411,29,45,21,1),(167,-81,342,29,51,15,-1),
-        (167,-78,280,28,55,10,0),(168,-74,224,24,39,9,1),(163,-76,190,20,31,9,1),
-        (155,-84,171,13,22,6,3),(152,-90,167,7,11,4,2),(151,-92,166,2,3,1,1)]
-    else:
-        sections=[(96,-63,499,23,31,23,-4),(136,-72,463,31,38,21,-5),
-        (160,-66,408,31,43,23,-4),(184,-57,340,26,44,18,1),
-        (199,-52,278,22,46,10,1),(199,-57,225,22,40,10,6),
-        (190,-62,190,20,34,9,9),(182,-70,172,14,26,7,7),
-        (178,-77,165,8,15,4,3),(177,-80,164,2,4,1,1)]
-    side_lock('Temple | face framing',s,sections)
-def cheek_fill():
-    for s in (-1,1):
-        rows=[]
-        for u in np.linspace(cut+50,edge_u(145),90):
-            p,_,n,w=along(edge_t(u))
-            radial=norm((p.x,p.y-65,0))
+# Each cut is a pair of tip heights and the rise of the notch to its right.
+# Sample the grooves more closely than the flats. Join front to back around
+# the entire rim, rolling the two long edges and the lower lip into the cut.
+def slab(name,key,cuts,shape,steps,roll,depth):
+    n=len(cuts)
+    knots=[0,.016,.036,.066,.11,.18,.28,.39,.5]
+    knots+=[1-q for q in knots[-2:0:-1]]
+    us=[j+t for j in range(n) for t in knots]+[n]
+    profile=[(0,.19),(.08,.104),(.29,.043),(.61,.01),(1,0)]
+    levels=[(t*roll,b) for t,b in profile]+[(mix(roll,1,j/steps),0) for j in range(1,steps+1)]
+    w=len(us);m=len(levels);v=[];f=[]
+    for rear in (False,True):
+        for k,(t,b) in enumerate(levels):
+            for i,u in enumerate(us):
+                j=min(n-1,int(u));a=u-j
+                l,r,h=cuts[j]
+                z=mix(l,r,a)
+                if j:
+                    z+=(max(l,cuts[j-1][1])+cuts[j-1][2]-l)*limit(1-a/.15)**1.28
+                if j<n-1:
+                    z+=(max(r,cuts[j+1][0])+h-r)*limit(1-(1-a)/.15)**1.28
+                # Radius on the outside corners, narrow scored lines inside.
+                end=min(u,n-u)
+                radius=max(0,1-end/.28)
+                inset=.34*radius**3
+                b0=mix(b,.5,2*inset)
+                valley=exp(-(min(a,1-a)/.035)**2) if end>.5 else 0
+                relief=(.9*4*a*(1-a)-depth*valley)*(1-.52*smooth(t))
+                v.append(shape(u,t,z+6*radius**2,1-b0 if rear else b0,relief))
+                p=len(v)-1
+                if i and k:f.append((p-w-1,p-w,p,p-1))
+    # Quad walls keep the curved end caps editable, even at the deep return.
+    rim=list(range(w))+list(range(2*w-1,m*w,w))
+    rim+=list(range(m*w-2,(m-1)*w-1,-1))+list(range((m-2)*w,0,-w))
+    for a,b in zip(rim,rim[1:]+rim[:1]):
+        f.append((a,b,b+m*w,a+m*w))
+    return obj_mesh(HAIR,name,v,f,key)
+
+# >>> REGION fringe (bangs and cowlick)
+def fringe():
+    # Left and right corners of each cut. Two deep parts frame the shorter pair.
+    tips=[(-174,377,-141,375),(-137,377,-101,378),(-76,383,-27,388),
+          (-16,397,22,401),(49,399,90,402),(93,400,120,399),(125,392,162,389)]
+    # Junction (x,z), root x, and sweep on either side of the junction.
+    seams=[(-177,417,-160,-10,-9),(-142,409,-114,-8,-12),(-84,405,-58,-5,-6),
+           (-10,439,-4,6,2),(31,423,17,1,5),(90,428,63,8,10),
+           (125,424,100,10,11),(165,429,155,10,5)]
+    band=[tuple(bandpos(edge_u(i),27,-2)) for i in range(0,71,2)]
+    def edge(i,x,z,t):
+        a,h,r,b,c=seams[i]
+        if t<1:return mix(x,a,t)+b*t*(1-t),mix(z,h,t)
+        t-=1
+        x=mix(a,r,t)+c*t*(1-t)
+        return x,mix(h,lookup(band,abs(r))[1]+14,t)
+    # Slight convexity across each flat, and side bevels inside the two deep Vs.
+    relief=[(1.3,0,0),(2,0,-11),(2.8,10,0),(1.3,0,-10),(2.4,10,0),(1.4,0,0),(1.8,0,0)]
+    v=[];back=[];f=[];rim=set()
+    def quad(face):
+        f.append(face)
+        for a,b in zip(face,face[1:]+face[:1]):
+            if (b,a) in rim:rim.remove((b,a))
+            else:rim.add((a,b))
+    # Weld each pair of edges from the apex of the V to the band.
+    for j,(xl,zl,xr,zr) in enumerate(tips):
+        bulge,bl,br=relief[j];right=[]
+        for k,t in enumerate((0,.052,.2,.42,.64,.84,1,1.1,1.25,1.43,1.62,1.81,2)):
+            l,h=edge(j,xl,zl,t);r,g=edge(j+1,xr,zr,t)
             row=[]
-            fac=.45+.55*smooth((u-cut-50)/180)
-            for i in range(28):
-                a=2*pi*i/28
-                v=p-radial*(52+29*cos(a))+V((0,0,10+fac*39*sin(a)))
-                row.append((s*v.x,v.y,v.z))
-            rows.append(row)
-        grid(HAIR,'Bob | under veil',rows,'hair2')
-cheek_fill()
-# Tiny flick curling out of the bangs
-loft(HAIR,'Little cowlick',[(112,-82,469,10,9),(137,-104,472,21,19),(154,-114,475,18,17),
-    (167,-118,483,12,11),(177,-119,493,6,5),(183,-120,504,.8,.8)],'hair',
-    lambda x,y,z,w,d,a:(x-.72*w*sin(a),y+d*cos(a),z+w*sin(a)),32,4)
-# Sweep from the viewer's right temple around the back, opening above both shoes.
-def fall(t,v,offset):
-    a=radians(t)
-    f=limit(v)
-    rx=203+18*sin(f*pi*.89)-7*f
-    ry=151+23*sin(f*pi*.8)
-    x=rx*cos(a)+13*f+27*smooth((t-62)/45)*f
-    y=86+ry*sin(a)+17*f
-    x+=8*sin(f*pi)*cos(a)-28*f**6
-    ztop=246+45*cos(a)
-    zlow=-2+2*sin(a*8)
-    return V((x+offset*cos(a),y+offset*sin(a),mix(ztop,zlow,f)))
+            for u in (0,.034,.13,.34,.62,.87,.966,1):
+                if not u and j and t>=1:
+                    row.append(prev[k]);continue
+                arc=4*u*(1-u)
+                corner=exp(-(min(u,1-u)/.043)**2)
+                x=mix(l,r,u)+1.35*corner*(1-2*u)*(k==0)
+                z=mix(h,g,u)+(1.8*corner-.65*arc)*(k==0)
+                yr,top=lookup(band,abs(x))
+                a=x+9-8*smooth(t/2)
+                mid=431-12*smooth(abs(x)/160)
+                y=-187+5*smooth((mid-z)/57)+.00215*a*a+.000000038*a**4
+                y=mix(y,yr+4,max(0,(z-mid)/(top-mid))**2)
+                d=1-smooth((t-1.03)/.78)
+                groove=(2.8+4.5*smooth((t-.68)/.4))*corner
+                # Carry the two open cuts upward as deep grooves over the brow paint.
+                if j+round(u) in (2,4):groove+=10*exp(-((t-1)/.34)**2)*corner**.3
+                y+=d*(groove-bulge*arc)+2.4*(k==0)
+                row.append(len(v));v.append((x,y,z))
+                back.append((x-.18*(x+9)+mix(bl,br,u)*max(0,1-t),y+57,z))
+            if k:
+                for i in range(len(row)-1):quad((last[i],last[i+1],row[i+1],row[i]))
+            right.append(row[-1]);last=row
+        prev=right
+    # Roll the entire cut edge back into the face, including both walls of each V.
+    n=len(v)
+    v.extend(back)
+    f.extend([tuple(i+n for i in reversed(q)) for q in f])
+    lip={};rim=sorted(rim)
+    for i,_ in rim:
+        lip[i]=len(v);v.append(V(v[i]).lerp(V(back[i]),.105))
+    for a,b in rim:
+        f.extend([(a,b,lip[b],lip[a]),(lip[a],lip[b],b+n,a+n)])
+    obj_mesh(HAIR,'Fringe | molded bangs',v,f,'hair',sub=1)
+fringe()
+# The tuft flattens into the temple, then turns up to a fine point.
+loft(HAIR,'Little cowlick',[
+    (105,-108,484,0,20,15,11),(120,-112,482,0,25,16,14),(133,-105,480,0,24,16,12),
+    (145,-100,477,1,19,16,8),(158,-98,475,4,13,14,4),(170,-98,480,7,8,10,1),
+    (177,-99,490,5.6,2.7,6.5,0),(178,-101,500,2,0,2.5,0),(177,-102,502,.45,0,.55,0)],'hair',
+    lambda x,y,z,b,w,d,k,a:(x-b*sin(a),y+d*cos(a)+k*sin(a),z+w*sin(a)),24,3)
+# <<< REGION fringe
+
+# >>> REGION locks (side locks and back curtain)
+def side_lock(s):
+    # Sections run from the cheek around the leading edge to the nape.
+    path=[
+      (150,142,-113,164,-120,186,-84,201,-31),
+      (171,146,-111,173,-117,197,-74,209,-18),
+      (206,152,-106,183,-114,209,-67,214,-5),
+      (253,158,-103,189,-111,213,-59,218,8),
+      (294,159,-106,189,-113,215,-57,219,14),
+      (345,149,-110,182,-118,207,-65,214,16),
+      (400,139,-110,169,-118,196,-68,203,10),
+      (452,129,-96,157,-109,181,-62,183,4),
+      (483,118,-79,143,-93,162,-55,167,2),
+      (512,107,-62,123,-73,140,-42,142,1)]
+    def shape(u,t,tip,b,d):
+        # Two softly bevelled points, with one narrow part between them.
+        arc=abs(2*(u%1)-1)
+        z=mix(tip+21*arc**2.22,506,t)
+        u=spline([(0,),(1.02,),(1.82,),(2.42,),(3,)],2*u)[0]
+        p=lookup(path,z)
+        x,y=spline(list(zip(p[::2],p[1::2])),u)
+        dx,dy=spline([(14,30),(30,32),(40,14),(37,-9)],u)
+        slim=1-.68*smooth((z-372)/116)
+        b=slim*mix(b,.45,.76*smooth((235-z)/82))
+        shift=(7-3*smooth(u-1.5) if s<0 else 2)*smooth((z-285)/167)
+        # Keep the trailing tip inside the silhouette of the brooch.
+        if s<0:shift-=12*smooth((266-z)/72)*smooth((u-1.25)/1.1)
+        return (s*(x+shift-dx*b+d*dx/40),y+dy*b-d*dy/40,z)
+    slab('Temple | side lock','hair',[(161,158,8),(162,170,0)],shape,32,.026,2.45)
+for s in (-1,1):side_lock(s)
+
 def curtain():
-    # Interlocking tufts shift around the curve, leaving a solid under-layer.
-    for j,(a,b,lean,end) in enumerate([(-21,1,-6,9),(-5,21,1,1),(16,43,4,7),(36,65,6,1),(59,85,8,7),(80,103,12,2)]):
-        rows=[]
-        for v,w,d in [(0,.61,20),(.15,.74,29),(.32,.70,37),(.55,.65,37),(.74,.65,34),(.875,.63,32),(.946,.59,28),(.99,.47,22),(.998,.26,12),(1,.055,3)]:
-            row=[]
-            for i in range(36):
-                u=spow(sin(2*pi*i/36),.87);k=spow(cos(2*pi*i/36),.78)
-                t=(a+b)/2+lean*(v**3-.1)+u*(b-a)*w
-                p=fall(t,v,d*k-15)
-                p.z=max(.28,p.z+end+u*u*2.5+v**4*3*k)
-                row.append(p)
-            rows.append(row)
-        grid(HAIR,'Train | lock %02d'%(j+1),rows,['hair','hair2'][j%2],sub=2)
-    # Shorter locks arch over the exposed hip.
-    for j in range(2):
-        profile=[(-37-31*j,171,267,63,38),(-52-33*j,190,244,65,36),
-            (-62-32*j,211,205,62,36),(-64-32*j,230,181,57,37),
-            (-79-28*j,234,157+8*j,46,31),(-97-24*j,221,142+13*j,33,24),
-            (-119-21*j,185,125+13*j,10,12)]
-        loft(HAIR,'Nape | curl',profile,'hair2',lambda x,y,z,w,d,a:(x+w*sin(a),y+d*cos(a)-6*sin(a),z+7*sin(a)),40,4)
+    # Most locks fall straight down the side, then sweep across the back.
+    # Upper and lower angles, then the inset under the scalloped hem.
+    angles=[(-20,-19,0),(-6,-2,0),(15,19,0),(32,39,5),(54,63,15),
+            (70,77,18),(84,94,10),(99,103,8),(108,116,18)]
+    # Height, ellipse, centre, then the bend of the last locks over the hip.
+    path=[(0,220,174,6,97,0,-1),(20,230,180,10,95,3,2),(62,235,185,14,94,0,9),
+          (104,235,194,13,91,-23,11),(146,232,201,11,88,-62,4),(183,227,202,10,84,-104,-10),
+          (222,219,191,9,79,-132,-29),(266,216,166,7,73,-118,-49),
+          (310,204,152,3,64,-95,-35),(386,163,135,0,53,-64,-16)]
+    def shape(u,t,tip,b,d):
+        top,bottom,tuck=spline(angles,u)
+        rise=5*abs(2*(u%1)-1)**3*(1+.8*sin(2*pi*u))
+        z=mix(tip+rise,303+68*cos(radians(top)),t)
+        turn=smooth(z/mix(230,133,smooth((u-2)/4)))
+        a=radians(mix(bottom,top,turn))
+        rx,ry,x,y,dx,dy=lookup(path,z)
+        k=limit((u-5)/3)**2
+        x+=24*smooth((degrees(a)-55)/48)+dx*k
+        # Thin the return over the hip so the tucked curl clears the skirt.
+        hem=smooth((z-105-29*k)/74)*smooth((298-z)/83)
+        y+=dy*k-(tuck+10*k**4)*hem
+        depth=67-40*smooth((u-4.8)/1.6)-15*smooth((u-6.3)/1.7)
+        depth-=6*hem*smooth((u-6)/1.5)
+        b=mix(b,.5,.21*smooth((65-z)/65))
+        r=1.08*d+2.35*sin(pi*u)**2-depth*b
+        return (x+(rx+r)*cos(a),y+(ry+r)*sin(a),z)
+    ends=[(2,0,6),(0,0,5),(1,0,8),(0,1,6),(1,0,5),(0,0,8),(0,0,6),(0,1,0)]
+    slab('Train | molded curtain','hair2',ends,shape,26,.04,2.65)
 curtain()
+# <<< REGION locks
 
 
 def studio():
@@ -553,6 +658,9 @@ def studio():
             d.type='PERSP';d.lens=36*persp/width
         cameras[name]=cam
     shot('Portrait',-30,8.3,785,(-18,56,291),2550)
+    shot('Hair',0,2,516,(-4,-38,372))
+    shot('Hair34',-38,6,534,(-10,-26,368))
+    shot('HairR',41,4,534,(8,-26,368))
     shot('Front',0,0,692,(-2,50,295))
     shot('Side',-90,0,692,(0,82,295))
     shot('Reverse',90,0,692,(0,82,295))
