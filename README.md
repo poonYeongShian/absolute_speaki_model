@@ -20,7 +20,6 @@ This is an unofficial, non-commercial fan project. It is not affiliated with, au
 
 Speaki is a character from *Trickcal: Chibi Go*, created and owned by Epid Games. The character, its name, its design, and all related trademarks, copyrights and other intellectual property belong to Epid Games and their respective rights holders. I claim no ownership of them. The 3D model in this repository is a fan-made interpretation of that character, made for personal, educational and portfolio purposes only.
 
-- This repository contains no game assets, code, or data extracted from the game.
 - The model, viewer and other files here must not be sold or used commercially, and must not be used to imply any association with Epid Games.
 - Any rights I hold are limited to my own original work in this repository (such as the scripts and viewer code), and do not extend to the character.
 
