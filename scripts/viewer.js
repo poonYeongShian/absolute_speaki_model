@@ -1,6 +1,6 @@
 // Speaki figure viewer. `node scripts/pack_viewer.mjs` bundles this file into index.html.
 // While the camera moves it rasterizes with physically based materials, studio lights and
-// soft shadows. Once the camera rests, a WebGPU path tracer refines the same studio.
+// soft shadows. With "Real light" switched on, a WebGPU path tracer refines the same studio once the camera rests.
 import * as THREE from "three/webgpu";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { RectAreaLightTexturesLib } from "three/addons/lights/RectAreaLightTexturesLib.js";
@@ -110,7 +110,7 @@ function studio(scene) {
 async function start() {
   const file = data("model");
   $("download").href = URL.createObjectURL(new Blob([file], { type: "model/gltf-binary" }));
-  // ?raster skips the path tracer, as on browsers without WebGPU.
+  // ?raster removes the Real light toggle; without WebGPU the toggle only explains that it cannot run.
   const rasterOnly = new URLSearchParams(location.search).has("raster");
   const adapter = navigator.gpu && !rasterOnly ? await navigator.gpu.requestAdapter().catch(() => null) : null;
   const renderer = new THREE.WebGPURenderer({ canvas: stage, antialias: true, forceWebGL: !adapter, trackTimestamp: !!adapter });
@@ -161,13 +161,13 @@ async function start() {
     button.append(tile, label); button.onclick = () => preset(i); $("views").append(button);
   });
 
-  // The path tracer, when WebGPU is available.
-  let tracer = null, tracing = false, shown = false, checking = false, inflight = 0, batches = 0;
+  // The path tracer: off until the Real light toggle is switched on, and built on first use.
+  let tracer = null, ready = false, enabled = false, preparing = false, tracing = false, shown = false, checking = false, inflight = 0, batches = 0;
   const device = adapter && renderer.backend.device;
   // Trace about 0.7 megapixels and let the tracer smooth them up to the canvas.
   const traceScale = () => { if (tracer) tracer.renderScale = Math.min(1, Math.sqrt(700000 / (stage.width * stage.height))); };
   async function prepareTracer() {
-    status("Real light: preparing…");
+    preparing = true; status("Real light: preparing…");
     tracer = new WebGPUPathTracer(renderer);
     Object.assign(tracer, { maxBounces: 5, maxSamples: 512, filterGlossyFactor: .5, renderDelay: 0, fadeDuration: 0, minSamples: 1,
       dynamicLowRes: false, adaptiveFrameBudget: false, frameBudget: 300000 });
@@ -175,7 +175,19 @@ async function start() {
     lights.Key.visible = true; spot.visible = false;
     await tracer.setScene(scene, camera);
     lights.Key.visible = false; spot.visible = true;
-    tracing = false; request();
+    preparing = false; ready = true; tracing = false;
+    if (!enabled) status("");
+    lastChange = performance.now(); request();
+  }
+  function setRealLight(on) {
+    if (on && !adapter) { status("Real light needs a browser with WebGPU"); return; }
+    enabled = on; $("trace").setAttribute("aria-pressed", on);
+    if (on) {
+      if (!tracer && !preparing) prepareTracer().catch(error => {
+        console.error(error); tracer = null; preparing = false; setRealLight(false); status("Real light is unavailable on this device");
+      });
+    } else { stopTracing(); status(""); }
+    request();
   }
   function stopTracing() {
     if (!tracing) return;
@@ -206,7 +218,7 @@ async function start() {
     }
     $("zoom").value = Math.round(zoom * 100) + "%";
     const resting = !spinning && !transition && !pointers.size && now - lastChange > 220;
-    if (tracer && tracer.scene && resting) {
+    if (enabled && ready && resting) {
       if (!tracing) { tracing = true; shown = false; batches = 0; tracer.renderToCanvas = false; tracer.updateCamera(); status("Real light: tracing…"); }
       // At most two batches in flight: the GPU stays fed but never queues more than it can finish.
       if (inflight < 2 && !tracer.complete) {
@@ -220,9 +232,9 @@ async function start() {
       } else if (tracer.complete && shown) status("Real light: complete");
     } else {
       raster();
-      if (tracer && tracer.scene) status("Real light: waiting for the camera to rest");
+      if (enabled && ready) status("Real light: waiting for the camera to rest");
       if (transition || spinning) request();
-      else { clearTimeout(idleTimer); idleTimer = setTimeout(request, 240); }
+      else if (enabled) { clearTimeout(idleTimer); idleTimer = setTimeout(request, 240); }
     }
   }
   function request() { if (!anim) anim = requestAnimationFrame(frame); }
@@ -276,11 +288,12 @@ async function start() {
   }
   onTheme = name => {
     paint.color.set(studioPaint[name]);
-    if (tracer && tracer.scene) { tracer.updateMaterials(); stopTracing(); lastChange = performance.now(); }
+    if (ready) { tracer.updateMaterials(); stopTracing(); lastChange = performance.now(); }
     request();
   };
   $("spin").onclick = () => setSpin(!spinning);
   $("reset").onclick = () => preset(0);
+  $("trace").onclick = () => setRealLight(!enabled);
   $("plus").onclick = () => magnify(1.2);
   $("minus").onclick = () => magnify(1 / 1.2);
   stage.addEventListener("wheel", e => {
@@ -333,8 +346,7 @@ async function start() {
   resize();
   $("loading").hidden = true;
   document.body.dataset.ready = "yes";
-  if (adapter) prepareTracer().catch(error => { console.error(error); tracer = null; status("Real light is unavailable on this device"); });
-  else status(rasterOnly ? "" : "Real light needs a browser with WebGPU");
+  $("trace").hidden = rasterOnly; $("trace").previousElementSibling.hidden = rasterOnly;
 }
 start().catch(error => {
   console.error(error);
