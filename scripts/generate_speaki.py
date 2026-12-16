@@ -260,95 +260,52 @@ paint('Strawberry smile',tongue,(-5,264),'mouth',1.67,.24,42,pink)
 
 
 # >>> REGION veil (veil, hem, wimple, trim)
-# Keep the crown snug through the temples. Only the lower hem flares.
-crown=[(sqrt(590-z),w,cy,fr,bk) for z,w,cy,fr,bk in [
- (590,0,6,6,6),(586,49,7,-43,54),(575,91,10,-86,100),
- (555,133,16,-128,144),(530,163,22,-156,174),(498,187,26,-178,202),
- (460,210,33,-192,225),(400,228,42,-199,249),(330,245,59,-205,274),
- (285,252,64,-205,284),(245,262,69,-205,294),(218,269,72,-203,302),
- (190,277,75,-200,311)]]
-edge_z=[(-13,553.5),(0,555),(13,553.5),(29,549),(44,540),(58,524),(67,505),(72,480),
-        (76,443),(81,395),(86,343),(92,299),(99,270),(107,255),(116,248),
-        (130,241),(150,235),(168,232),(180,231),(192,232)]
-def rim_q(t):return sqrt(590-lookup(edge_z,abs(degrees((t+pi)%(2*pi)-pi)))[0])
-def cap(t,q,co=None):
-    w,cy,fr,bk=co or lookup(crown,q)
-    a=cos(t)
-    y=cy+mix(cy-bk,fr-cy,smooth(.5+a*3))*a
-    # Draw the drape forward below the band, preserving its exact tangents.
-    y-=11*smooth((q*q-142)/140)
-    # Broad, shallow folds open towards the free edge.
-    fold=(1.1*cos(6*t)-.7*cos(9*t))*smooth((q*q-139)/250)
-    return V(((w+fold)*sin(t),y-fold*a,590-q*q))
-def base(t,q):
-    p=cap(t,q)
-    dx=(cap(t+.001,q)-cap(t-.001,q))*500
-    dy=(cap(t,q+.005)-cap(t,q-.005))*100
-    return p,dx,dy,norm(dy.cross(dx))
-def along(t):
-    q=rim_q(t)
-    P,dx,dy,N=base(t,q)
-    T=norm(dx+dy*((rim_q(t+.0005)-rim_q(t-.0005))*1000))
-    return P,T,N,N.cross(T)
-def veil():
-    # Roll the outer surface into the lining along the actual curved hem.
-    # Denser columns through the steep turn from wimple to hanging cloth.
-    angles=[0,30,52,65,72,76,80,85,92,102,115,130,146,163,180]
-    ts=[radians(mix(a,b,i/8)) for a,b in zip(angles,angles[1:]) for i in range(8)]
-    ts+=[pi]+[-t for t in reversed(ts[1:])]
-    rows=[]
-    for t in ts:
-        q=rim_q(t)
-        P,_,N,W=along(t)
-        k=smooth((q*q-100)/117)
-        bead=2.8*smooth((q*q-139)/65)
-        outer=[];inner=[]
-        # Concentrate rings at the roll. The hidden lining needs only half.
-        for i in range(52):
-            u=i/52
-            r=.006+.994*u*(1.8-.8*u)
-            p,_,_,n=base(t,q*r)
-            outer.append(p+n*bead*smooth(1-(p-P).dot(W)/12))
-            if i%2==0:inner.append(p-n*(10+8*k*r**4))
-        radius=4+4*k
-        roll=[(radius*sin(a),radius*(1-cos(a))) for a in [pi*i/8 for i in range(5)]]
-        lip=[P-v*W+(bead-b)*N for v,b in roll]+[P-v*W+(b-10-8*k)*N for v,b in roll[::-1]]
-        rows.append(outer+lip+inner[::-1])
-    grid(HOOD,'Veil | continuous drape',list(zip(*rows)),'hood')
-veil()
-# Signed distance along the hem. All stitches and scallops are spaced by length.
-dist=[(0,0.)]
-for i in range(1,721):
-    t=i*pi/720;a=dist[-1][1]
-    dist.append((dist[-1][0]+(cap(t,rim_q(t))-cap(a,rim_q(a))).length,t))
-half=dist[-1][0]
-def edge_t(u):
-    if u>half:u-=2*half
-    return copysign(lookup(dist,abs(u))[0],u)
-def edge_u(deg):return dist[round(deg*4)][0]
-def oncap(u,v,lift=0):
-    # Take short tangent steps across the curved cloth.
-    t=edge_t(u);q=rim_q(t)
-    p,T,N,W=along(t)
-    count=max(1,ceil(abs(v)/14))
-    for j in range(count):
-        p,dx,dy,N=base(t,q)
-        dv=norm(W-W.dot(N)*N)*v/count
-        area=dy.cross(dx)
-        t+=dy.cross(dv).dot(area)/area.length_squared
-        q+=dv.cross(dx).dot(area)/area.length_squared
-    p,dx,dy,N=base(t,q)
-    return p+N*lift
-def bandpos(u,v,lift):
-    p,t,n,w=along(edge_t(u))
-    return p-w*v+n*(lift-.003*v*v)
-cut=edge_u(74.5)
+# The wimple has its own fixed fitting curve. Its lower edge also locates
+# the hidden roots of the fringe, independently of the drape above it.
+brow=[(sqrt(590-z),w,cy,fr) for z,w,cy,fr in [
+ (590,0,6,6),(586,49,7,-43),(575,91,10,-86),(555,133,16,-128),
+ (530,163,22,-156),(498,187,26,-178),(460,210,33,-192),(400,228,42,-199)]]
+band_z=[(-13,553.5),(0,555),(13,553.5),(29,549),(44,540),(58,524),(67,505),
+        (72,480),(76,443),(81,395)]
+def brow_q(t,line=band_z):return sqrt(590-lookup(line,abs(degrees(t)))[0])
+def browpoint(t,q):
+    w,cy,fr=lookup(brow,q)
+    return V((w*sin(t),mix(cy,fr,cos(t)),590-q*q))
+band_dist=[(0,0.)]
+for i in range(1,321):
+    t=i*pi/720;u,a=band_dist[-1]
+    band_dist.append((u+(browpoint(t,brow_q(t))-browpoint(a,brow_q(a))).length,t))
+def edge_u(deg):return band_dist[round(deg*4)][0]
+def strap(t,v,lift,line=band_z):
+    q=brow_q(t,line)
+    dx=(browpoint(t+.001,q)-browpoint(t-.001,q))*500
+    dy=(browpoint(t,q+.005)-browpoint(t,q-.005))*100
+    n=norm(dy.cross(dx))
+    w=n.cross(norm(dx+dy*((brow_q(t+.0005,line)-brow_q(t-.0005,line))*1000)))
+    return browpoint(t,q)-w*v+n*(lift-.003*v*v)
+def bandpos(u,v,lift):return strap(copysign(lookup(band_dist,abs(u))[0],u),v,lift)
 def wimple():
-    rows=[]
-    for v,d in [(-9,-7.5),(-6,-3),(-2,-.8),(3,0),(12,.45),(22,.25),(25,-.3),(27,-2),(27.5,-4),(27,-7),(25,-10),(20,-11),(9,-12),(-2,-13),(-9,-12)]:
-        rows.append([bandpos((2*j/112-1)*(cut+6),v,d) for j in range(113)])
-    grid(HOOD,'Wimple | porcelain band',list(zip(*rows)),'lace')
-wimple()
+    # The top tucks under the lip. Past the temple the strap narrows and runs
+    # on out of sight behind the first petals.
+    cut=edge_u(80);turn=edge_u(71)
+    us=[-cut,-cut+2]+[mix(5-cut,cut-5,i/88) for i in range(89)]+[cut-2,cut]
+    profile=[(-16,-9),(-15,-4),(-11,-1),(-4,0),(6,.5),(16,.52),(22,.3),
+             (27,-.5),(29.5,-2.7),(29.5,-6.7),(27,-10),(22,-12),(8,-13),(-13,-13)]
+    def at(u,v,d):
+        k=smooth((abs(u)-turn)/(cut-turn))
+        return bandpos(u,v*(1-.5*k),d-5*k-2.6*smooth((abs(u)-edge_u(58))/(turn-edge_u(58))))
+    return grid(HOOD,'Wimple | porcelain band',[[at(u,v,d) for v,d in profile] for u in us],'lace',sub=1)
+def surface(ob):
+    ob=ob.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    me=ob.to_mesh()
+    tree=mathutils.bvhtree.BVHTree.FromPolygons(
+        [v.co/S+V((0,66,0)) for v in me.vertices],[p.vertices[:] for p in me.polygons])
+    ob.to_mesh_clear()
+    return tree
+porcelain=surface(wimple())
+def onband(x,z):
+    p,n,_,_=porcelain.find_nearest(bandpos(x,14-z,4))
+    return p+.78*n
 def cross(c,name,pos,key,w=21,h=23,b=5.7,k=3):
     # Shared vertices at the corners of the arms
     xx=[-w/2,-b/2,b/2,w/2];zz=[-h/2,-b/2,b/2,h/2]
@@ -366,46 +323,229 @@ def cross(c,name,pos,key,w=21,h=23,b=5.7,k=3):
                 f.append(face)
     ob=obj_mesh(c,name,xy,f,key,False)
     thick(ob,1.15,.34)
-cross(HOOD,'Wimple | gold cross',lambda x,z:bandpos(x,17.3-z,1.38),'gold',29,21,8.7)
-a0=edge_u(73)
-span=half-a0
+cross(HOOD,'Wimple | gold cross',onband,'gold',29,20,8.7)
+
+# Cubic interpolation with continuous curvature. Reflect the meridians
+# at the symmetry planes and use a natural spline from pole to hem.
+def cubic(keys,values,mirror=False):
+    x=np.array(keys);y=np.asarray(values,dtype=float)
+    h=np.diff(x);n=len(x)
+    m=np.diag(2*(h[1:]+h[:-1]),0)
+    A=np.eye(n);A[1:-1,1:-1]=m
+    i=np.arange(n-1)
+    A[i[1:],i[1:]+1]=h[1:]
+    A[i[:-1]+1,i[:-1]]=h[:-1]
+    slopes=np.diff(y,axis=0)/h[:,None]
+    rhs=np.zeros_like(y);rhs[1:-1]=np.diff(slopes,axis=0)
+    if mirror:
+        A[0,:2]=h[0]*np.array([2,1]);A[-1,-2:]=h[-1]*np.array([1,2])
+        rhs[0]=slopes[0];rhs[-1]=-slopes[-1]
+    c=np.linalg.solve(A,rhs)
+    def at(t):
+        j=np.clip(np.searchsorted(x,t)-1,0,n-2)
+        u=((t-x[j])/h[j])[...,None];v=1-u
+        return v*y[j]+u*y[j+1]+h[j][...,None]**2*((v**3-v)*c[j]+(u**3-u)*c[j+1])
+    return at
+
+wall=12
+pole=590-wall
+# Vertical patterns: radial runs from the crown at common heights.
+# The side panels narrow below the shoulders, then sweep out, with
+# the most pronounced kick on the bias towards the lower back corners.
+# Their leading edges turn back in towards the hair.
+levels=[578,574,562,542,517,482,440,385,335,288,247,215]
+profiles=[
+ (  0, 0,48,98,144,171,183,192,199,205,208,212,217),
+ ( 30, 0,48,98,145,171,186,197,205,210,215,220,225),
+ ( 50, 0,48,97,144,170,189,204,213,219,225,232,240),
+ ( 63, 0,48,96,141,167,191,207,220,226,233,243,254),
+ ( 75, 0,48,95,139,166,192,211,224,230,237,248,262),
+ ( 90, 0,48,95,139,167,194,214,228,235,245,260,277),
+ (110, 0,48,96,140,168,196,217,232,241,257,277,296),
+ (135, 0,48,96,141,168,195,216,231,238,251,267,284),
+ (158, 0,48,95,139,165,191,210,224,231,241,254,270),
+ (180, 0,48,94,136,161,186,204,217,223,231,243,258)]
+# Independent hem line: a tight turn at the pin, a longer diagonal fall
+# along the cheeks and a shallow arc across the entire back.
+edge_z=[(0,550),(20,548.5),(40,542.2),(55,529.1),(64,512.6),(68.4,498),(70.9,489),(72.4,479),
+        (73.8,465),(75.2,446),(77.4,416),(81.6,366),(88,315),(96,275),(106,250),
+        (118,239),(133,233),(153,230),(180,226)]
+corner=69.6
+def ease(x):
+    x=np.clip(x,0,1)
+    return x*x*(3-2*x)
+def normals(sheet):
+    # Outward normals of the half sheet, reflected across its two seams.
+    s=np.concatenate((sheet[:,1:2]*[-1,1,1],sheet,sheet[:,-2:-1]*[-1,1,1]),axis=1)
+    n=np.cross(np.gradient(sheet,axis=0),(s[:,2:]-s[:,:-2])/2)
+    return n/np.linalg.norm(n,axis=2)[...,None]
+def veil():
+    az,radii=np.split(np.array(profiles),[1],axis=1)
+    a,z=zip(*edge_z)
+    hem=cubic(a,np.array(z)[:,None],True)
+    around=cubic(az.ravel(),radii,True)
+    up=cubic(np.sqrt(pole-np.array(levels)),np.eye(len(levels)))
+    # Columns follow the crease beside the pinch. Behind it they fan back
+    # as they leave the hem, so the rolled rim stays square to the steep edge.
+    ts=np.concatenate([np.linspace(a,b,n,False) for a,b,n in
+        [(0,46,16),(46,60,11),(60,66,10),(66,68.4,9),(68.4,70.2,21),(70.2,73,22),(73,77,10),(77,91,20),(91,119,20),(119,180,26)]]+[[180]])
+    q0=np.sqrt(pole-hem(ts)[:,0])
+    q=np.linspace(0,1,74)[:,None]
+    q=.8+(q0-5/q0-.8)*(q-.10*np.sin(2*pi*q)/pi)
+    q=np.vstack((q,q0))
+    def pin(z):
+        h=z-495
+        return corner-.078*(h+np.hypot(h,6))/2
+    a=ts+(pin(pole-q*q)-corner)*ease((ts-30)/35)*ease((110-ts)/36)
+    a+=ease((ts-70)/4)*ease((139-ts)/55)*17*(1-np.exp(-(q0-q)/2.6))
+    # Even the columns out before they meet at the crown.
+    a=mix(np.linspace(0,180,len(ts)),a,ease(q/3.4))
+    z=pole-q*q
+    r=(around(a)*up(q)).sum(axis=2)
+    r+=4.1*ease((573-z)/28)*ease((z-475)/50)*np.exp(-(a/35)**2)
+    r+=1.2*ease((566-z)/35)*ease((z-470)/40)*np.exp(-((a-57)/11)**2)
+    x=r*np.sin(np.radians(a))
+    y=6+.15*q*q-r*np.cos(np.radians(a))
+    sheet=np.stack((x,y,z),axis=2)
+    # Carry the roll on a smooth inner wall. Cut the narrow channel into
+    # the outer wall with the gauge so the offset normals never cross it.
+    d=np.radians(a-pin(z))*r
+    deep=ease((570-z)/62)
+    flap=deep*ease((z-345)/140)*np.exp(-(np.maximum(d,0)/66)**2)
+    d+=.012*np.maximum(495-z,0)**2
+    base=2.2*flap*np.exp(-(np.minimum(d,0)/32)**2)
+    rise=13.5*flap*ease((d+4.5)/23)
+    sheet+=normals(sheet)*(base+rise)[...,None]
+    soft=1.2+1.6*(1-deep)
+    valley=8*deep*ease((566-z)/50)*np.exp((soft-np.hypot(np.minimum(d,0),soft))/6.6)
+    k=np.maximum(d,0)/(3.55+1.65*(1-deep))
+    t=wall-(base+valley+rise)*(1+k)*np.exp(-k)
+    def ring(g):return np.hstack((g,g[:,-2:0:-1]))
+    side=ring(sheet);side[:,len(ts):]*=[-1,1,1]
+    m,n,_=side.shape
+    v=[(0,6,pole)]+list(side.reshape((-1,3)))
+    f=[(0,i+1,(i+1)%n+1) for i in range(n)]
+    for j in range(m-1):
+        for i in range(n):
+            k=1+j*n+i;l=1+j*n+(i+1)%n
+            f.append((k,k+n,l+n,l))
+    ob=obj_mesh(HOOD,'Veil | outer shell',v,f,'hood',False)
+    group=ob.vertex_groups.new(name='Wall gauge')
+    for i,w in enumerate([1,*(ring(t)/wall).ravel()]):group.add([i],float(w),'REPLACE')
+    mod=ob.modifiers.new('PVC wall','SOLIDIFY')
+    mod.thickness=wall*S;mod.offset=1;mod.vertex_group=group.name
+    mod=ob.modifiers.new('Rolled rim','BEVEL')
+    mod.offset_type='PERCENT';mod.width_pct=42;mod.segments=5
+    mod.limit_method='ANGLE';mod.angle_limit=.92;mod.use_clamp_overlap=False
+    return ob,sheet[:,np.searchsorted(ts,corner):]
+hood,sheet=veil()
+
+# Follow the free edge by arc length, from the pinch to the middle of the
+# back. Evaluate the finished shell once so that even the pointed ends of
+# the braid fit the actual Solidify surface.
+def hem_guide(ob,sheet):
+    tree=surface(ob)
+    p=sheet[-1];t=np.gradient(p,axis=0);t/=np.linalg.norm(t,axis=1)[:,None]
+    n=np.cross(p-sheet[-4],t);n/=np.linalg.norm(n,axis=1)[:,None]
+    u=np.concatenate(([0],np.cumsum(np.linalg.norm(np.diff(p,axis=0),axis=1))))
+    half=u[-1];settle=66
+    at=np.linspace(-60,half,round((half+60)/3)+1)
+    rows=np.stack([np.interp(np.maximum(at,settle),u,c) for c in np.hstack((p,n)).T],axis=1)
+    # Above the settled part of the edge, run straight on past the pinch.
+    # Ease the trim through the join, and close the normals at the seam.
+    i=np.argmin(abs(at-settle));slope=(rows[i+8,:3]-rows[i,:3])/(at[i+8]-at[i])
+    rows[:,:3]+=np.minimum(at-settle,0)[:,None]*slope
+    for _ in range(60):
+        k=.25*ease((190-at[1:-1])/60)[:,None]+.04
+        rows[1:-1]+=k*(rows[:-2]-2*rows[1:-1]+rows[2:])
+    rows[-1,[0,3]]=0
+    return tree,[(a,*r) for a,r in zip(at.tolist(),rows.tolist())],float(half)
+cloth,guide,half=hem_guide(hood,sheet)
+def along(u):
+    s=1 if u<=half else -1
+    u=min(u,2*half-u)
+    x,y,z,a,b,c=lookup(guide,u)
+    d=V(lookup(guide,u+1)[:3])-V(lookup(guide,u-1)[:3])
+    if u>half-1:d=V((-1,0,0))
+    t=norm((d.x,s*d.y,s*d.z));n=V((s*a,b,c));n=norm(n-t*n.dot(t))
+    return V((s*x,y,z)),t,n,norm(n.cross(t))
+def oncap(u,v,lift):
+    p,t,n,w=along(u)
+    hit,normal,_,_=cloth.ray_cast(p+w*v+60*n,-n)
+    return hit+normal*lift
+
 def trim():
-    n=268
-    rows=[]
-    for j in range(3):
-        row=[]
-        for i in range(n+1):
-            u=a0+2*span*i/n
-            taper=.24+.76*smooth(min(i,n-i)/20)
-            row.append(oncap(u,14+3*(j-1)*taper,.98))
-        rows.append(row)
-    thick(grid(HOOD,'Veil | gold piping',rows,'gold',False,False),1.6,.28)
-    count=10
+    rows=[[],[],[]]
+    n=364;start=-22
+    for i in range(n+1):
+        u=mix(start,2*half-start,i/n)
+        taper=.1+.9*smooth(min(i,n-i)/24)
+        for j,row in enumerate(rows):row.append(oncap(u,27-4*(1-taper)+3.15*(j-1)*taper,.83))
+    thick(grid(HOOD,'Veil | gold piping',rows,'gold',False,False),1.48,.18)
+    count=11
     for j in range(-count,count+1):
-        u=half+j*(half-cut)/count
-        ang=radians(7)*sin(j*.83)
-        cross(HOOD,'Veil | embroidered cross',lambda x,z:oncap(u+x*cos(ang)-z*sin(ang),33+z*cos(ang)+x*sin(ang),.93),'gold',16,18,4.4,k=2)
-    # One continuous row of lobes, tucked in at the join and plump at
-    # each center. The round free edge curls back under the cloth.
-    start=cut-8;count=24
-    width=(half-start)*2/count
-    rows=[]
-    for j in range(count*14+1):
-        u=start+j*width/14
-        f=(j%14)/7-1
-        puff=1-f*f
-        d=13+32*sqrt(puff)
-        p,t,n,w=along(edge_t(u))
-        # Flatten the return where the lace sits on the temple locks.
-        ease=smooth((cut+145-min(u,2*half-u))/130)
-        profile=[(-12,-17),(-5,-12),(4,-12),(.42*d,-13+7*puff),
-                 (.62*d,-13+12*puff),(.82*d,-15+12*puff),(.96*d,-16+8*puff),
-                 (d,-17),(.94*d,-21-5*puff),(.76*d,-23-9*puff),
-                 (.43*d,-24-11*puff),(1,-24-6*puff),(-10,-24)]
-        rows.append([p-w*v+n*mix(b,.56*b+.14*(v-14),ease) for v,b in profile])
-    grid(HOOD,'Veil | scalloped underlace',rows,'lace',sub=1)
+        u=half+j*(half-3)/count
+        ang=radians(6)*sin(j*.83)
+        cross(HOOD,'Veil | embroidered cross',lambda x,z:oncap(u+x*cos(ang)-z*sin(ang),
+              45+z*cos(ang)+x*sin(ang),.78),'gold',15,18,4.4,k=2)
 trim()
-print('Veil',time.time()-start,half,span,flush=True)
+
+def petal(name,u,s,size,d,tilt,turn=0,lean=0,tip=False):
+    # A pressed cushion with a D outline. The straight side hides under the
+    # rim, the belly hangs low and the lower end laps over the next petal.
+    p,t,n,w=along(u);t=s*t
+    bend=(along(u-size/2)[0]+along(u+size/2)[0])/2-p
+    rows=[]
+    # One even curve from the thick rounded edge to the shallow dome.
+    for r,h in [(.08,-8.6),(.47,-8.5),(.69,-7.8),(.83,-6.2),(.93,-4),(.982,-1.6),
+                (1,.8),(.992,2.7),(.968,4.5),(.928,6.1),(.872,7.5),(.80,8.7),
+                (.70,9.8),(.58,10.7),(.43,11.35),(.23,11.85),(.07,12)]:
+        row=[]
+        for j in range(40):
+            a=2*pi*j/40
+            x=cos(a);y=sin(a)
+            x=(spow(x,.84)+.08*max(0,y)**2)*size/2*r
+            y=mix(.35*d,d*y**.9 if y>0 else -9*(-y)**.5,r)
+            x,y=x*cos(turn)-y*sin(turn),y*cos(turn)+x*sin(turn)
+            f=2*x/size
+            y+=5*f**6
+            slant=tilt*f+lean*y
+            if tip:
+                y+=5*smooth(-f)
+                slant+=1-14*(.5-.5*f)**2-.001*y*y
+            row.append(p+t*x-w*y+n*(h-6.6+slant)+bend*f*f)
+        rows.append(row)
+    grid(HOOD,'Veil | ruffle petal '+name,rows,'lace')
+def ruffles():
+    sizes=[62,52,51,50,49,47,47]+[51]*6
+    u=-2
+    k=(half-u-26)/sum(sizes)
+    for i,a in enumerate(sizes):
+        a*=k;u+=a/2
+        tilt=[3.45,4.2,4.2,4.2,4.2,4,3.6][i] if i<7 else 3.2
+        lean=[.1,.025,-.03,-.06,-.17,-.26,-.25][i] if i<7 else -.17
+        for s,side in ((1,'R'),(-1,'L')):
+            petal('%s%02d'%(side,i+1),u if s>0 else 2*half-u,s,a+(6.5 if i<5 else 3.5)+sin(i*2.1),
+                  [35.5,33.8,33][i] if i<3 else 34+sin(i*1.4),tilt,.025*sin(i*1.9),lean,i==0)
+        u+=a/2
+    petal('back',half,1,56,34,0,0,-.17)
+ruffles()
+# The underside is moulded shut: a recessed lining joins the cloth to the
+# hair, so the gap behind the ruffle reads as a shadow and not as a hole.
+def lining():
+    rows=[]
+    for j in range(121):
+        u=mix(24,2*half-24,j/120)
+        p,t,n,w=along(u)
+        row=[]
+        for v,r in [(15,0),(16,.35),(17.5,.7),(20,1),(25,1),(22.5,.7),(21,.35),(21,0)]:
+            q=p+w*v+n*2
+            a=atan2(q.x,q.y-40);b=V((196*sin(a),40+176*cos(a),q.z-6))
+            row.append(q.lerp(b,r))
+        rows.append(row)
+    grid(HOOD,'Veil | moulded lining',rows,'hem')
+lining()
+print('Veil',time.time()-start,half,flush=True)
 # <<< REGION veil
 
 
@@ -674,6 +814,14 @@ def studio():
     shot('Hands',-24,14,330,(0,-22,34))
     shot('HandL',-62,12,180,(-82,-24,28))
     shot('HandR',58,12,180,(82,-24,28))
+    # Angles of the mirrored product photos, then close-ups of the veil.
+    shot('Photo1',-20,11,770,(-8,56,292),1900)
+    shot('Photo2',44,12,800,(6,56,296),2100)
+    shot('Photo3',-41,9,735,(-6,40,290),1700)
+    shot('Temple',-62,14,330,(-165,-10,440))
+    shot('TempleR',50,14,330,(165,-10,440))
+    shot('Lace',-100,-8,400,(-190,130,290))
+    shot('Crown',-28,38,600,(0,40,430))
     scene.camera=cameras['Portrait']
     return cameras
 def render(cameras,cam,res,fname):
