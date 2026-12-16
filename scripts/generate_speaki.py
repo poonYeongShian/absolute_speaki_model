@@ -670,6 +670,10 @@ def studio():
     shot('Other',33,11,758,(0,50,299))
     shot('Back45',-131,14,756,(0,80,293))
     shot('Low',-33,-20,780)
+    # Close-ups of the planted hands and cuffs.
+    shot('Hands',-24,14,330,(0,-22,34))
+    shot('HandL',-62,12,180,(-82,-24,28))
+    shot('HandR',58,12,180,(82,-24,28))
     scene.camera=cameras['Portrait']
     return cameras
 def render(cameras,cam,res,fname):
@@ -739,6 +743,18 @@ def bow():
     oval(BOD,'Ribbon | knot',(0,-65,168),(10,10.5,12),'bow',power=.64)
 bow()
 # Long puff sleeves and small planted hands
+def hand(s):
+    # Two coplanar rings keep a flat sole after subdivision. The last hides in the cuff.
+    # z, centre y, half width, front reach, back reach, slope
+    profile=[(0,-22,20,22,20,0),(0,-22,27,30,28,0),(4,-22,31,33.5,32,0),
+        (12,-20.5,31,33.5,33,0),(20,-16,29.5,28,29,.15),(31,-14,24,19,24,.15)]
+    ca,sa=cos(.07),sin(.07)
+    rows=[]
+    for z,y,w,f,b,t in profile:
+        rim=[(0,-f),(.71*w,-.76*f),(w,0),(.71*w,.71*b),
+             (0,b),(-.71*w,.71*b),(-w,0),(-.71*w,-.76*f)]
+        rows.append([(s*(81+ca*x-sa*(y+v+16)),-16+sa*x+ca*(y+v+16),z-t*v) for x,v in rim])
+    return grid(ARM,'Hand',rows,'skin',sub=3)
 def arm(s):
     profile=[(222,81,20,15,18),(211,83,19,34,36),(190,85,18,46,49),
         (171,87,15,49,52),(153,86,12,44,46),(137,84,9,35,37),
@@ -747,12 +763,7 @@ def arm(s):
         return (s*(x+w*cos(a)),y+d*sin(a),z-(.15 if z<138 else .1)*d*sin(a))
     loft(ARM,'Sleeve',profile,'puff',section,52,4)
     loft(ARM,'Cuff',[(z,81,-14+(z-30)*.17,r,r) for z,r in [(41,28),(40,30.5),(38,31.4),(35,31.2),(23,30),(21,29),(20,27),(20,25)]],'lace',section,52,3)
-    oval(ARM,'Palm',(81*s,-21,14),(25.2,24,14),'skin',(0.05,0,.07*s),.86)
-    for i,(x,y,l,w) in enumerate([(67.5,-41,20.1,7.3),(80,-42,21.7,7.6),(92,-41,19.3,7.2),(103,-38,16.5,6.5)]):
-        a=(i-1)*.10
-        oval(ARM,'Fingertip', (s*x,y,8.4),(w,l,8.35),'skin',(.17,0,s*a),.84,24,16,
-             lambda p:(p.x,p.y,max(p.z,.08)))
-    oval(ARM,'Thumb',(s*60,-32,9.25),(8.8,18.5,9.2),'skin',(.12,0,-s*.87),.9,28,16,lambda p:(p.x,p.y,max(p.z,.08)))
+    hand(s)
 for s in [-1,1]:arm(s)
 
 
