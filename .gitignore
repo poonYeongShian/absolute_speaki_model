@@ -1,2 +1,6 @@
 work/
 node_modules/
+print/checkpoints/
+print/renders/
+print/refs/
+print/BRIEF.md
