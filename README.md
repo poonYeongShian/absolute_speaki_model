@@ -16,6 +16,67 @@ Drag to rotate, scroll or pinch to zoom, and Shift-drag to pan. Choose a preset 
 
 The [Blender generator](scripts/generate_speaki.py) includes rebuild instructions. The viewer source is [scripts/viewer.js](scripts/viewer.js). After regenerating the GLB or editing the viewer, run `npm install` once, then `node scripts/pack_viewer.mjs` from this folder to refresh `index.html`.
 
+## Printing and painting the figure
+
+The figure can be printed in resin, 110 mm tall, and painted by hand. Use the [hollow STL](print/export/chibi_nun_110mm_hollow.stl): it needs about 136 g of resin and already has drain holes and a vent. The [solid STL](print/export/chibi_nun_110mm_solid.stl) is there if you want to hollow it yourself, and the [QA report](print/export/QA_report.md) lists its measurements and printing notes. Grey resin is the easiest to paint, because the fine lines stay visible.
+
+### What you need
+
+- **Safety:** nitrile gloves, a dust mask (P2/N95 or better) and a well-ventilated place
+- **Cleaning and repair:** washing-up liquid, a soft toothbrush, flush cutters, a hobby knife, and putty or UV resin for small pits
+- **Sanding:** wet-and-dry sandpaper or sponges in 400, 600 and 1000 grit
+- **Primer:** a fine spray primer for models, in light grey or white
+- **Paint:** water-based acrylic model paints (see the colours below)
+- **Brushes:** a flat 6-10 mm brush for large areas, a size 1 or 2 round, and a size 000 for the face and trim. An airbrush helps on the veil and hair but is optional
+- **Finish:** matt varnish for the whole figure, and a little gloss varnish for the eyes
+- **Extras:** palette, water cup, kitchen paper, cotton buds, masking tape, and a cork or bottle cap with poster putty to use as a handle. Soft pastel or a make-up sponge for the blush
+
+### Colours
+
+The hex codes are the base colours of the 3D model. Match them by eye on a test piece, since paint brands and screens differ.
+
+| Part | Colour | Hex | Simple mix |
+|---|---|---|---|
+| Face, hands, neck | Peach cream | `#FFDFCA` | White + a little light skin tone |
+| Cheeks | Soft pink | `#FF9FA2` | Pink + white, very thin |
+| Cheek strokes | Rose | `#EC7D84` | Pink + a touch of red |
+| Hair | Vanilla | `#FFE5B1` | White + a little yellow ochre |
+| Back hair | Butter | `#FADDAB` | The hair mix + a touch more ochre |
+| Veil | Blackcurrant | `#574455` | Purple + dark grey + a little brown |
+| Dress and sleeves | Cassis | `#554156` | The veil mix, slightly more purple |
+| Skull eyes, waist sash | Dark plum | `#35263D` | Dark purple + black |
+| Chest edging, inside of the veil | Aubergine | `#423245` | The veil mix + black |
+| Headband, ruffles, lace, cuffs, chest panel | Ivory white | `#FBF6FF` | White + a tiny drop of purple |
+| Stockings | Pearl white | `#F3EBF1` | White + a tiny drop of pink and grey |
+| Skull | Bone white | `#FFFBF5` | White + a tiny drop of cream |
+| Bow | Honey | `#FFC469` | Warm yellow + a little orange |
+| Crosses, gold lines, chest lacing | Soft gold | `#EBB35F` | Yellow ochre + a little orange, or a metallic gold |
+| Shoes | Brown | `#614046` | Brown + a little purple |
+| Shoe soles | Dark brown | `#4C3333` | The shoe mix + black |
+| Eyes, brows, mouth outline | Dark cherry | `#48272D` | Dark brown + a little red |
+| Mouth, inside | Strawberry to dark red | `#FF979C` to `#A14751` | Pink, darker towards the top |
+| Eye highlights | Warm white | `#FFFCF9` | White |
+
+### Step by step
+
+1. **Check that it is fully cured.** The surface should be dry and hard, not sticky. If it is tacky or resin seeps from the holes, wear gloves, clean it again with isopropyl alcohol, let it dry completely and cure it longer.
+2. **Remove the supports and sand.** Cut the stubs flush, then wet-sand from 400 to 1000 grit. Keep the dust wet and wear the mask. Stay off the face, crosses and gold lines: the face lines are only 0.13-0.24 mm high and sand away in seconds.
+3. **Wash** with washing-up liquid and a soft toothbrush, rinse, and let it dry overnight. Shake the water out of the holes underneath.
+4. **Prime** with two or three very thin coats from about 20-30 cm. Thick primer fills the face lines. Look for scratches, fix them and prime those spots again.
+5. **Paint from light to dark,** in two or three thin coats each, thinned until the paint flows like milk:
+   1. skin
+   2. hair
+   3. white parts: headband, ruffles, lace, stockings and skull
+   4. veil, dress and shoes
+   5. bow
+   6. gold crosses, lines and lacing
+6. **Pick out the raised trim.** Load a small brush lightly and drag its side across the crosses and gold lines, so the paint only touches the raised part. Tidy the edges with the veil colour.
+7. **Paint the face last,** with the size 000 brush and the raised lines as your guide. Do the dark eye shapes first, then the white highlights and tears, the mouth, and the brows. Dab on the blush softly, then add the cheek strokes. Wipe off mistakes at once with a damp cotton bud.
+8. **Add depth (optional).** Brush a thin, darker wash into the hair grooves, under the veil and between the ruffles, and wipe off the excess.
+9. **Varnish.** Once the paint is dry, ideally after 24 hours, spray two thin coats of matt varnish. When that has dried, add a drop of gloss to the eyes.
+
+Let every coat dry before the next one, following the times on the label, and test the primer, paint and varnish together on a spare piece or under the base first. Keep the finished figure out of direct sun and heat, which can yellow or warp resin. It is a display piece with small parts, not a toy for children.
+
 ## Disclaimer
 
 This is an unofficial, non-commercial fan project. It is not affiliated with, authorized by, sponsored by, or endorsed by [Epid Games](https://epidgames.com/) or any of its partners.
