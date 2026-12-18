@@ -1,5 +1,7 @@
 # Speaki
 
+[← All figures](../README.md)
+
 ![Speaki 3D viewer demo: Real light is switched on and refines the studio, then the figure is rotated, viewed from the front, side and back, shown on peach and night backdrops, zoomed and auto-rotated](docs/demo.gif)
 
 *Speaki in the offline viewer with Real light switched on: it refines whenever the camera rests. Waits are sped up.*
@@ -14,7 +16,7 @@ Drag to rotate, scroll or pinch to zoom, and Shift-drag to pan. Choose a preset 
 - [Portrait](previews/speaki-portrait.png) and [four views](previews/speaki-views.png)
 - [Blueprint](references/speaki-blueprint.jpeg)
 
-The [Blender generator](scripts/generate_speaki.py) includes rebuild instructions. The viewer source is [scripts/viewer.js](scripts/viewer.js). After regenerating the GLB or editing the viewer, run `npm install` once, then `node scripts/pack_viewer.mjs` from this folder to refresh `index.html`.
+The [Blender generator](scripts/generate_speaki.py) includes rebuild instructions; run it from this folder. The viewer source, shared with the other characters, is [viewer/viewer.js](../viewer/viewer.js). After regenerating the GLB or editing the viewer, run `npm install` once, then `npm run pack -- speaki` from the top folder to refresh `index.html`.
 
 ## Printing and painting the figure
 

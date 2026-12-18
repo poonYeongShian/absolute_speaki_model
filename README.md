@@ -1,0 +1,42 @@
+# Trickcal figures
+
+Fan-made 3D figures of characters from *Trickcal: Chibi Go*. Each figure is built in Blender and has an offline viewer page, and some also have files for resin printing.
+
+| | Character | Status |
+|---|---|---|
+| <img src="speaki/previews/speaki-portrait.png" width="140" alt="Speaki"> | **[Speaki](speaki/)** | Finished: [viewer page](speaki/index.html), [GLB model](speaki/models/speaki.glb), 110 mm print files and a [painting guide](speaki/README.md#printing-and-painting-the-figure) |
+| | **[Sparrot](sparrot/)** | In progress |
+
+## Viewing a figure
+
+Download a character's `index.html` and double-click it. The model and the viewer are embedded in the page, so it works offline and you can share that file on its own.
+
+## Layout
+
+Each character has its own folder, named after it, with the same layout:
+
+- `index.html`: the offline viewer page
+- `models/`: the Blender scene and the GLB model
+- `previews/`: renders
+- `references/`: the blueprint and reference images
+- `scripts/`: the Blender generator, run from the character's folder
+- `print/` (optional): the resin print pipeline and its STL and 3MF files
+
+[viewer/](viewer/) holds the viewer that every character's page uses.
+
+## Rebuilding a viewer page
+
+Run `npm install` once. Then, from this folder, `npm run pack -- speaki` embeds `speaki/models/speaki.glb` and the viewer into `speaki/index.html`. Use the folder name of any other character in the same way. A page carries its own settings in a small block before the model: the portrait shown when 3D cannot run, and the face-print materials that should not cast shadows.
+
+To check a page, `node viewer/check.mjs speaki/index.html shot.png` opens it in headless Chrome, confirms the model loads and saves a screenshot.
+
+## Disclaimer
+
+This is an unofficial, non-commercial fan project. It is not affiliated with, authorized by, sponsored by, or endorsed by [Epid Games](https://epidgames.com/) or any of its partners.
+
+The characters here are from *Trickcal: Chibi Go*, created and owned by Epid Games. The characters, their names, their designs, and all related trademarks, copyrights and other intellectual property belong to Epid Games and their respective rights holders. I claim no ownership of them. The 3D models in this repository are fan-made interpretations of those characters, made for personal, educational and portfolio purposes only.
+
+- The models, viewer and other files here must not be sold or used commercially, and must not be used to imply any association with Epid Games.
+- Any rights I hold are limited to my own original work in this repository (such as the scripts and viewer code), and do not extend to the characters.
+
+If you are a rights holder and want this project changed or removed, please open an issue or contact me, and I will act on it promptly.
