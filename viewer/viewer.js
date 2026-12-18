@@ -1,4 +1,4 @@
-// Speaki figure viewer. `node scripts/pack_viewer.mjs` bundles this file into index.html.
+// Figure viewer shared by every character. `npm run pack -- <character>` bundles it into <character>/index.html.
 // While the camera moves it rasterizes with physically based materials, studio lights and
 // soft shadows. With "Real light" switched on, a WebGPU path tracer refines the same studio once the camera rests.
 import * as THREE from "three/webgpu";

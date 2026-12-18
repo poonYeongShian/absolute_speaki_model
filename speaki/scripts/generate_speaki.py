@@ -1,7 +1,7 @@
 """Build Speaki as an editable static figure with Blender 4.5 or its bpy module.
 
 Run in a fresh Blender process. The generator clears the current scene and
-replaces the selected files in models/ and previews/. Run from the project root.
+replaces the selected files in models/ and previews/. Run from the speaki folder.
     blender --background --python scripts/generate_speaki.py -- export hero
     blender --background --python scripts/generate_speaki.py -- views
     blender --background --python scripts/generate_speaki.py -- draft Front Side Rear Top

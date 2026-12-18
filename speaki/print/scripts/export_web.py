@@ -1,5 +1,5 @@
 """Exports the coloured print version as models/speaki.glb for the web viewer, 100 mm tall and in metres.
-    blender -b --python print/scripts/export_web.py      then: npm run pack
+    blender -b --python print/scripts/export_web.py      (from the speaki folder), then from the top folder: npm run pack -- speaki
 Leaves models/speaki.blend alone: it is the input of step 1."""
 import bpy, os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import common as C

@@ -1,9 +1,9 @@
 {
-  "name": "speaki-viewer",
+  "name": "trickcal-figures",
   "private": true,
   "type": "module",
   "scripts": {
-    "pack": "node scripts/pack_viewer.mjs"
+    "pack": "node viewer/pack.mjs"
   },
   "devDependencies": {
     "esbuild": "0.28.2",
