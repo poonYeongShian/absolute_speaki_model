@@ -8,6 +8,10 @@ import { WebGPUPathTracer } from "three-gpu-pathtracer/webgpu";
 
 const $ = id => document.getElementById(id), stage = $("stage");
 const PI = Math.PI, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+// The character's own settings, from the page's settings block: the portrait shown when 3D fails, and the
+// face-print materials that sit a hair above the skin. Without a block, no portrait and every mesh casts shadows.
+const settings = { portrait: "", shadowless: [] };
+try { Object.assign(settings, JSON.parse($("settings").textContent)); } catch {}
 // name, yaw, pitch. The studio view uses a gentle perspective, the others are near orthographic.
 const views = [["Studio", -.48, .177], ["Front", 0, 0], ["Side", -PI / 2, 0], ["Back", PI, 0], ["Top", 0, PI / 2]];
 const backdrops = { lilac: "#c8adff", peach: "#ffb9aa", sky: "#98d5f4", night: "#423859" };
@@ -122,7 +126,7 @@ async function start() {
   gltf.scene.traverse(o => {
     if (!o.isMesh) return;
     // The face print sits a hair above the skin: let it take light but not cast shadows.
-    const print = /^(Cocoa ink|Milk glints|Black cherry|Cheek strokes|Strawberry)$/.test(o.material.name);
+    const print = settings.shadowless.includes(o.material.name);
     o.castShadow = !print; o.receiveShadow = true;
   });
   scene.add(gltf.scene);
@@ -352,6 +356,6 @@ start().catch(error => {
   console.error(error);
   document.body.dataset.ready = "error";
   $("loading").hidden = true; $("error").hidden = false;
-  $("error").querySelector("img").src = "previews/speaki-portrait.png";
+  if (settings.portrait) $("error").querySelector("img").src = settings.portrait;
   document.querySelector("footer").hidden = true;
 });
