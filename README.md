@@ -26,9 +26,18 @@ Each character has its own folder, named after it, with the same layout:
 
 ## Rebuilding a viewer page
 
-Run `npm install` once. Then, from this folder, `npm run pack -- speaki` embeds `speaki/models/speaki.glb` and the viewer into `speaki/index.html`. Use the folder name of any other character in the same way. A page carries its own settings in a small block before the model: the portrait shown when 3D cannot run, and the face-print materials that should not cast shadows.
+Run `npm install` once. Then, from this folder, `npm run pack -- speaki` embeds `speaki/models/speaki.glb` and the viewer into `speaki/index.html`.
 
 To check a page, `node viewer/check.mjs speaki/index.html shot.png` opens it in headless Chrome, confirms the model loads and saves a screenshot.
+
+## Adding a character
+
+1. Make a folder named after the character, in lower case, with the layout above, and export its model as `<name>/models/<name>.glb`.
+2. Copy another character's `index.html` into the folder. Near the top of the copy, change the name in the `<title>`, the canvas label, the "Loading" text, the portrait's alt text, the `<h1>`, and the Download link's `download` and `href`. Replace the small logo in the header if you want a different one.
+3. Edit the settings block, `<script type="application/json" id="settings">`, just before the model:
+   - `portrait`: the image shown when 3D cannot run, relative to the page, such as `previews/<name>-portrait.png`
+   - `shadowless`: the names of the face-print materials that sit just above the skin and should not cast shadows
+4. Run `npm run pack -- <name>`. It replaces the copied model and viewer with the character's own.
 
 ## Disclaimer
 

@@ -1,4 +1,4 @@
-"""Hollow the 110 mm solid. Run in Blender 4.5 from the repository root.
+"""Hollow the 110 mm solid. Run in Blender 4.5 from the speaki folder.
 
     blender --background --python print/scripts/step6_hollow.py
 

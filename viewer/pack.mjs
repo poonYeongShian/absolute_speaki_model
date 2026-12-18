@@ -14,8 +14,9 @@ const root = new URL("../", import.meta.url);
 const require = createRequire(import.meta.url);
 const pageName = `${name}/index.html`, glbName = `${name}/models/${name}.glb`;
 const page = new URL(pageName, root), glbFile = new URL(glbName, root);
-for (const [file, label] of [[glbFile, glbName], [page, pageName]])
-  if (!existsSync(file)) { console.error(label + " not found"); process.exit(1); }
+const missing = [[glbFile, glbName + " not found: export the character's model there first."],
+  [page, pageName + ' not found: copy another character\'s page there first. See "Adding a character" in README.md.']];
+for (const [file, message] of missing) if (!existsSync(file)) { console.error(message); process.exit(1); }
 const glb = readFileSync(glbFile);
 if (glb.toString("ascii", 0, 4) !== "glTF") throw Error(glbName + " is not a binary glTF");
 
